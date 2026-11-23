@@ -1,10 +1,8 @@
 import http from 'http';
-
 import https from 'https';
+import tls from 'tls'; // 1. Import tls
 import httpProxy from 'http-proxy';
-
 import fs from 'fs';
-
 import path from 'path';
 
 http.createServer((req, res) => {
@@ -25,16 +23,36 @@ proxy.on('error', (err, req, res) => {
 
     res.end('Bad Gateway');
 });
-const __dirname = 'c:/SSL Certs/pem';
 
-const options = {
-    key: fs.readFileSync(path.join(__dirname, '_.airmaxtechnologies.com-key.pem')),
-    cert: fs.readFileSync(path.join(__dirname, '_.airmaxtechnologies.com-crt.pem')),
-    ca: fs.readFileSync(path.join(__dirname, '_.airmaxtechnologies.com-chain-only.pem'))
+const certDir = 'c:/SSL Certs/pem';
+
+// 2. Define your certificates using tls.createSecureContext
+const certs = {
+    com: tls.createSecureContext({
+        key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-key.pem')),
+        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-crt.pem')),
+        ca: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-chain-only.pem'))
+    }),
+    ca: tls.createSecureContext({
+        key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-key.pem')),
+        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-crt.pem')),
+        ca: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-chain-only.pem'))
+    })
 };
 
+// 3. Use SNICallback to pick the right certificate based on the requested domain
+const options = {
+    SNICallback: (servername, cb) => {
+        if (servername.endsWith('airmaxtechnologies.ca')) {
+            cb(null, certs.ca);
+        } else {
+            // Default to .com
+            cb(null, certs.com);
+        }
+    }
+};
 
-const server  = https.createServer(options, (req, res) => {
+const server = https.createServer(options, (req, res) => {
     const host = req.headers.host?.split(':')[0];
 
     switch (host) {
@@ -51,13 +69,18 @@ const server  = https.createServer(options, (req, res) => {
                 target: 'http://localhost:8082'
             });
             break;
+            
+        case 'mani.airmaxtechnologies.ca':
+            proxy.web(req, res, {
+                target: 'http://localhost:3000'
+            });
+            break;
 
         default:
             res.writeHead(404);
             res.end('Unknown host');
     }
-})
-
+});
 
 server.on('upgrade', (req, socket, head) => {
     const host = req.headers.host?.split(':')[0];
@@ -74,6 +97,12 @@ server.on('upgrade', (req, socket, head) => {
         case 'airmax-reports.airmaxtechnologies.com':
             proxy.ws(req, socket, head, {
                 target: 'http://localhost:8082'
+            });
+            break;
+
+        case 'mani.airmaxtechnologies.ca':
+            proxy.ws(req, socket, head, {
+                target: 'http://localhost:3000'
             });
             break;
 
