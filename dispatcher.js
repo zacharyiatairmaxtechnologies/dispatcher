@@ -31,12 +31,12 @@ const certs = {
     com: tls.createSecureContext({
         key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-key.pem')),
         cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-chain.pem')),
-        
+
     }),
     ca: tls.createSecureContext({
         key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-key.pem')),
         cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-chain.pem')),
-        
+
     })
 };
 
@@ -69,10 +69,15 @@ const server = https.createServer(options, (req, res) => {
                 target: 'http://localhost:8082'
             });
             break;
-            
+
         case 'mani.airmaxtechnologies.ca':
             proxy.web(req, res, {
                 target: 'http://localhost:3000'
+            });
+            break;
+        case 'awais.airmaxtechnologies.ca':
+            proxy.web(req, res, {
+                target: 'http://localhost:3001'
             });
             break;
 
@@ -101,8 +106,14 @@ server.on('upgrade', (req, socket, head) => {
             break;
 
         case 'mani.airmaxtechnologies.ca':
-            proxy.ws(req, socket, head, {
+            proxy.web(req, res, {
                 target: 'http://localhost:3000'
+            });
+            break;
+
+        case 'awais.airmaxtechnologies.ca':
+            proxy.ws(req, socket, head, {
+                target: 'http://localhost:3001'
             });
             break;
 
