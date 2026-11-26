@@ -30,13 +30,13 @@ const certDir = 'c:/SSL Certs/pem';
 const certs = {
     com: tls.createSecureContext({
         key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-key.pem')),
-        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-crt.pem')),
-        ca: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-chain-only.pem'))
+        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.com-chain.pem')),
+        
     }),
     ca: tls.createSecureContext({
         key: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-key.pem')),
-        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-crt.pem')),
-        ca: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-chain-only.pem'))
+        cert: fs.readFileSync(path.join(certDir, '_.airmaxtechnologies.ca-chain.pem')),
+        
     })
 };
 
